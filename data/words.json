@@ -1,0 +1,37 @@
+{
+  "Fruits": {
+    "apple": "A fruit that can be red or green.",
+    "mango": "King of fruits.",
+    "banana": "A long yellow fruit.",
+    "orange": "A citrus fruit.",
+    "grapes": "A fruit that grows in bunches."
+  },
+  "Animals": {
+    "tiger": "A wild animal with black stripes.",
+    "lion": "King of the jungle.",
+    "elephant": "The largest land animal.",
+    "rabbit": "An animal with long ears.",
+    "monkey": "An animal that climbs trees."
+  },
+  "Cities": {
+    "lahore": "A famous city of Pakistan.",
+    "karachi": "The largest city of Pakistan.",
+    "islamabad": "The capital of Pakistan.",
+    "london": "The capital of England.",
+    "paris": "A famous city in France."
+  },
+  "Countries": {
+    "pakistan": "A country in South Asia.",
+    "turkey": "A country between Europe and Asia.",
+    "china": "A country in East Asia.",
+    "japan": "Land of the Rising Sun.",
+    "canada": "A country in North America."
+  },
+  "Technology": {
+    "python": "A popular programming language.",
+    "computer": "An electronic calculating machine.",
+    "keyboard": "Used to type letters.",
+    "internet": "A worldwide network.",
+    "software": "Programs used by computers."
+  }
+}

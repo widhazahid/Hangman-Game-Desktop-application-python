@@ -33,7 +33,3 @@ py -3.12 -m venv .venv
 - Enable Hard 60s and let time expire. The countdown stays visible even when the elapsed timer is hidden. Dialog time counts toward the limit.
 - Add a category and word. Restart to verify persistence and check Stats & History, theme and sound. Sound uses the system beep and may be silent depending on OS settings.
 - Test malformed JSON only in a spare copy. Verify that the game restores defaults.
-
-## VS Code
-
-Open the repository folder, install the recommended Python extensions and select the .venv interpreter with Python: Select Interpreter. Press F5 to launch Run Hangman. The old Hangman_GUI_Final.py shortcut also starts the new app. Local stats are generated on first launch and excluded from Git. Changes to data/words.json are shared if committed.

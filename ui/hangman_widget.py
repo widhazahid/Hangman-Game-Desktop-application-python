@@ -9,6 +9,7 @@ class HangmanWidget(QWidget):
     def __init__(self) -> None:
         """Keep animation state independent of layout changes."""
         super().__init__()
+        self.setMinimumSize(220, 220)
         self.progress = 0.0
         self.motion = QVariantAnimation(self)
         self.motion.setDuration(350)
@@ -36,15 +37,12 @@ class HangmanWidget(QWidget):
         """Center a fixed coordinate space and fade in each segment."""
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        scale = min(self.width() / 240, self.height() / 235)
+        scale = min(self.width(), self.height()) / 240
         p.translate(self.width() / 2, self.height() / 2)
         p.scale(scale, scale)
         p.translate(-120, -117)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#332D58"))
-        p.drawEllipse(21, 16, 198, 198)
         p.setBrush(Qt.NoBrush)
-        p.setPen(QPen(QColor("#A78BFA"), 7, Qt.SolidLine, Qt.RoundCap))
+        p.setPen(QPen(QColor("#38BDF8"), 7, Qt.SolidLine, Qt.RoundCap))
         for line in [
             (24, 217, 207, 217),
             (55, 217, 55, 19),
@@ -53,7 +51,7 @@ class HangmanWidget(QWidget):
             (151, 19, 151, 48),
         ]:
             p.drawLine(*line)
-        p.setPen(QPen(QColor("#FFF8FF"), 5, Qt.SolidLine, Qt.RoundCap))
+        p.setPen(QPen(QColor("#F8FAFC"), 5, Qt.SolidLine, Qt.RoundCap))
         p.setOpacity(min(1.0, self.progress))
         p.drawEllipse(QRectF(128, 48, 46, 46))
         for i, line in enumerate(

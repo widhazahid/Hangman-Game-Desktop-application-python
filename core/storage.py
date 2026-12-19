@@ -43,7 +43,7 @@ STATS = {
     "category": "Fruits",
     "difficulty": "Medium",
     "sound": False,
-    "theme": "Plum",
+    "theme": "Slate",
     "timer": True,
     "challenge": False,
 }
@@ -81,7 +81,7 @@ def valid_stats(d: dict) -> bool:
     return (
         isinstance(d, dict)
         and all(type(d.get(k)) is type(v) for k, v in STATS.items())
-        and d["theme"] in ("Plum", "Midnight")
+        and d["theme"] in ("Slate", "Ocean")
         and d["difficulty"] in LEVELS
         and min(d["best"], d["record"], d["streak"]) >= 0
         and all(
@@ -115,6 +115,12 @@ def load(name: str) -> dict:
     default, check = (WORDS, valid_words) if name == "words" else (STATS, valid_stats)
     try:
         data = json.loads(path.read_text(encoding="utf8"))
+        if (
+            name == "stats"
+            and isinstance(data, dict)
+            and data.get("theme") in ("Plum", "Midnight")
+        ):
+            data["theme"] = "Slate"
         if check(data):
             return data
         raise ValueError("Invalid schema")

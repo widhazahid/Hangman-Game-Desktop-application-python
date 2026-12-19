@@ -7,6 +7,8 @@ from PyQt5.QtGui import QColor, QKeyEvent
 from PyQt5.QtWidgets import (
     QApplication,
     QMainWindow,
+    QScrollArea,
+    QScroller,
     QWidget,
     QFrame,
     QVBoxLayout,
@@ -48,7 +50,7 @@ def card(layout: QLayout, stretch: int = 0) -> QVBoxLayout:
     frame.setGraphicsEffect(shadow)
     layout.addWidget(frame, stretch)
     box = QVBoxLayout(frame)
-    box.setContentsMargins(18, 16, 18, 16)
+    box.setContentsMargins(14, 12, 14, 12)
     box.setSpacing(10)
     return box
 
@@ -79,16 +81,25 @@ class MainWindow(QMainWindow):
         """Build the controls once and start the first round."""
         super().__init__()
         self.setWindowTitle("Hangman")
-        self.setMinimumSize(960, 680)
-        self.resize(1080, 740)
+        screen = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1120, screen.width() - 40), min(760, screen.height() - 64))
         self.s = load("stats")
         self.g = HangmanEngine(load("words"), self.s["streak"])
         self.setStyleSheet(theme(self.s["theme"]))
         self.root = QWidget()
-        self.setCentralWidget(self.root)
+        self.root.setObjectName("board")
+        self.scroll = QScrollArea()
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setWidget(self.root)
+        self.scroll.verticalScrollBar().setSingleStep(16)
+        self.scroll.horizontalScrollBar().setSingleStep(16)
+        QScroller.grabGesture(self.scroll.viewport(), QScroller.TouchGesture)
+        self.setCentralWidget(self.scroll)
         box = QVBoxLayout(self.root)
-        box.setContentsMargins(24, 18, 24, 20)
-        box.setSpacing(14)
+        box.setContentsMargins(16, 10, 16, 10)
+        box.setSpacing(10)
+        box.setSizeConstraint(QLayout.SetMinAndMaxSize)
         top = QHBoxLayout()
         box.addLayout(top)
         top.addWidget(label("HANGMAN", "brand"))
@@ -98,7 +109,7 @@ class MainWindow(QMainWindow):
             button("Stats && History", lambda: stats_dialog(self, self.s, self.g.words))
         )
         self.palette_box = Selector()
-        self.palette_box.addItems(["Plum", "Midnight"])
+        self.palette_box.addItems(["Slate", "Ocean"])
         self.palette_box.setCurrentText(self.s["theme"])
         self.palette_box.currentTextChanged.connect(self.preferences)
         top.addWidget(self.palette_box)
@@ -113,7 +124,8 @@ class MainWindow(QMainWindow):
             controls.addWidget(label(name.upper(), "caption"))
             combo.addItems(list(values))
             combo.setCurrentText(self.s[name])
-            combo.setFixedWidth(155 if name == "category" else 118)
+            combo.setMinimumWidth(145 if name == "category" else 120)
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
             combo.activated.connect(self.change)
             controls.addWidget(combo)
         controls.addStretch()
@@ -132,7 +144,7 @@ class MainWindow(QMainWindow):
             self.options[name] = check
         controls.addWidget(button("New Game", self.change, "primary"))
         middle = QHBoxLayout()
-        middle.setSpacing(16)
+        middle.setSpacing(12)
         box.addLayout(middle, 1)
         left = card(middle, 3)
         self.attempts = label("", "caption")
@@ -148,19 +160,34 @@ class MainWindow(QMainWindow):
         for title in ["SCORE", "COMBO", "STREAK", "BEST STREAK", "TIME"]:
             col = QVBoxLayout()
             metrics.addLayout(col, 1)
-            col.addWidget(label(title, "caption"))
+            col.setSpacing(2)
+            caption = label(title, "caption")
+            caption.setMinimumHeight(18)
+            caption.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
+            col.addWidget(caption)
             self.metrics.append(label("", "metric"))
-            col.addWidget(self.metrics[-1])
+            value = self.metrics[-1]
+            value.setMinimumHeight(28)
+            value.setProperty("combo", title == "COMBO")
+            value.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
+            col.addWidget(value)
         right.addStretch()
-        self.tiles = QHBoxLayout()
+        row = QWidget()
+        row.setMinimumHeight(64)
+        row.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        self.tiles = QHBoxLayout(row)
+        self.tiles.setContentsMargins(0, 0, 0, 0)
+        self.tiles.setAlignment(Qt.AlignCenter)
         self.tiles.setSpacing(5)
-        right.addLayout(self.tiles)
+        right.addWidget(row)
         self.clue = label("")
         self.clue.setAlignment(Qt.AlignCenter)
         self.clue.setWordWrap(True)
         right.addWidget(self.clue)
         right.addStretch()
         self.banner = label("")
+        self.banner.setMinimumHeight(42)
+        self.banner.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         self.banner.setAlignment(Qt.AlignCenter)
         right.addWidget(self.banner)
         self.fade = QVariantAnimation(self)
@@ -171,10 +198,12 @@ class MainWindow(QMainWindow):
         right.addWidget(self.explanation)
         actions = QHBoxLayout()
         right.addLayout(actions)
-        self.hint_button = button("Hint   −1   (H)", self.hint)
-        self.suggest = button("Suggest", partial(self.ai, False), "ai")
+        self.hint_button = button("Hint   −1   (H)", self.hint, "hint")
+        self.suggest = button("Suggest", partial(self.ai, False))
         self.auto = button("AI Guess", partial(self.ai, True), "ai")
         for b in (self.hint_button, self.suggest, self.auto):
+            b.setMinimumHeight(40)
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
             actions.addWidget(b)
         keyboard = card(box)
         info = QHBoxLayout()
@@ -184,12 +213,14 @@ class MainWindow(QMainWindow):
         info.addStretch()
         info.addWidget(label("Shift+H guesses H   •   Enter replays after a round"))
         grid = QGridLayout()
+        grid.setSpacing(8)
         keyboard.addLayout(grid)
         self.keys = {}
         for i, row in enumerate(["qwertyuiop", "asdfghjkl", "zxcvbnm"]):
             for j, c in enumerate(row):
                 b = button(c.upper(), partial(self.play, c), "key")
-                b.setMinimumHeight(39)
+                b.setMinimumSize(42, 42)
+                b.setProperty("keycap", True)
                 b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
                 grid.addWidget(b, i, 10 - len(row) + 2 * j, 1, 2)
                 self.keys[c] = b
@@ -211,7 +242,8 @@ class MainWindow(QMainWindow):
             category=self.category.currentText(),
             difficulty=self.level.currentText(),
         )
-        self.setStyleSheet(theme(self.s["theme"]))
+        if self.styleSheet() != theme(self.s["theme"]):
+            self.setStyleSheet(theme(self.s["theme"]))
         if not save("stats", self.s):
             self.statusBar().showMessage(
                 "Stats could not be saved. Check data folder permissions."
@@ -257,9 +289,12 @@ class MainWindow(QMainWindow):
             for _ in range(count):
                 tile = label("", "tile")
                 tile.setAlignment(Qt.AlignCenter)
-                tile.setFixedHeight(55 if layout == self.tiles else 8)
+                if layout == self.tiles:
+                    tile.setMinimumSize(28, 64)
+                else:
+                    tile.setFixedHeight(8)
                 tile.setMaximumWidth(52)
-                tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+                tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
                 layout.addWidget(tile)
         self.explanation.setText("Suggest highlights a key. AI Guess plays it.")
         self.feedback("Pick a letter to begin", LIGHT)
@@ -337,7 +372,7 @@ class MainWindow(QMainWindow):
     def tint(self, color: QColor) -> None:
         """Blend the banner background toward the new feedback color."""
         self.banner.setStyleSheet(
-            f"background:rgba({color.red()},{color.green()},{color.blue()},34);color:{color.name()};border-radius:10px;padding:10px;font-weight:bold"
+            f"background:rgba({color.red()},{color.green()},{color.blue()},34);color:#F8FAFC;border:1px solid {color.name()};border-radius:10px;padding:5px;font-weight:bold"
         )
 
     def feedback(self, message: str, color: str) -> None:
@@ -396,13 +431,14 @@ class MainWindow(QMainWindow):
         self.attempts.setText(f"ATTEMPTS LEFT     {g.left} / {g.limit}")
         self.figure.reveal(g.limit - g.left, g.limit)
         for i in range(g.limit):
-            color = GREEN if i < g.left else "#504869"
+            color = GREEN if i < g.left else "#475569"
             self.meter.itemAt(i).widget().setStyleSheet(
                 f"background:{color};border:none;border-radius:4px"
             )
         for i, c in enumerate(g.word if g.result else g.pattern):
             self.tiles.itemAt(i).widget().setText(c.upper())
         self.clue.setText(g.clue if g.hinted else "")
+        self.clue.setVisible(g.hinted)
         self.used.setText("USED    " + (" ".join(g.used).upper() or "—"))
         for c, b in self.keys.items():
             style = (
